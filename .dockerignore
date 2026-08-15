@@ -1,0 +1,13 @@
+.git
+.codex
+.agents
+tasks
+private
+*.patch
+*.log
+*.out
+*.test
+bin
+dist
+coverage
+BUG_REPRO.md
