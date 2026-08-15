@@ -39,3 +39,27 @@ func TestMemoryRepositoryReturnsDetachedBookings(t *testing.T) {
 		t.Fatalf("repository state leaked through list: %#v", again[0])
 	}
 }
+
+func TestMemoryRepositoryDetachesBookingPassedToSave(t *testing.T) {
+	repository := store.NewMemoryRepository()
+	start := time.Date(2026, 8, 16, 13, 0, 0, 0, time.UTC)
+	booking := domain.Booking{
+		ID:         "two",
+		CustomerID: "customer",
+		Start:      start,
+		End:        start.Add(time.Hour),
+		Tags:       []string{"standard"},
+	}
+	if err := repository.Save(context.Background(), booking); err != nil {
+		t.Fatalf("save booking: %v", err)
+	}
+	booking.Tags[0] = "changed"
+
+	bookings, err := repository.List(context.Background(), start, start.Add(time.Hour))
+	if err != nil {
+		t.Fatalf("list booking: %v", err)
+	}
+	if bookings[0].Tags[0] != "standard" {
+		t.Fatalf("stored tags changed with caller data: %#v", bookings[0].Tags)
+	}
+}

@@ -18,14 +18,13 @@ func NewBooking(request BookingRequest, now time.Time) Booking {
 		CustomerID: request.CustomerID,
 		Start:      request.Start,
 		End:        request.End,
-		Tags:       append([]string(nil), request.Tags...),
+		Tags:       request.Tags,
 		Attributes: cloneAttributes(request.Attributes),
 		CreatedAt:  now.UTC(),
 	}
 }
 
 func (b Booking) Clone() Booking {
-	b.Tags = append([]string(nil), b.Tags...)
 	b.Attributes = cloneAttributes(b.Attributes)
 	return b
 }
