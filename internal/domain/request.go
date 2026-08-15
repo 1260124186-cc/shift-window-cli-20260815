@@ -19,10 +19,6 @@ func (r BookingRequest) Normalize() BookingRequest {
 	r.ID = strings.TrimSpace(r.ID)
 	r.CustomerID = strings.TrimSpace(r.CustomerID)
 	r.Tags = normalizeTags(r.Tags)
-	r.Attributes = cloneAttributes(r.Attributes)
-	if r.Attributes == nil {
-		r.Attributes = make(map[string]string)
-	}
 	return r
 }
 

@@ -19,7 +19,7 @@ func NewBooking(request BookingRequest, now time.Time) Booking {
 		Start:      request.Start,
 		End:        request.End,
 		Tags:       append([]string(nil), request.Tags...),
-		Attributes: cloneAttributes(request.Attributes),
+		Attributes: request.Attributes,
 		CreatedAt:  now.UTC(),
 	}
 }
