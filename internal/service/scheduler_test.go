@@ -39,6 +39,35 @@ func TestSchedulerAddsChannelWithoutMutatingRequest(t *testing.T) {
 	}
 }
 
+func TestSchedulerStopsWhenRequestIsCancelledAfterAvailabilityCheck(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	repository := &cancelAfterListStore{cancel: cancel}
+	scheduler := service.NewScheduler(repository, time.Now)
+
+	_, err := scheduler.Submit(ctx, request("cancelled", "2026-08-16T17:00:00Z", "2026-08-16T18:00:00Z"))
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected cancelled request error, got %v", err)
+	}
+	if repository.saveCalls != 0 {
+		t.Fatalf("cancelled request was saved %d times", repository.saveCalls)
+	}
+}
+
+type cancelAfterListStore struct {
+	cancel    context.CancelFunc
+	saveCalls int
+}
+
+func (s *cancelAfterListStore) List(context.Context, time.Time, time.Time) ([]domain.Booking, error) {
+	s.cancel()
+	return nil, nil
+}
+
+func (s *cancelAfterListStore) Save(context.Context, domain.Booking) error {
+	s.saveCalls++
+	return nil
+}
+
 func request(id, start, end string) domain.BookingRequest {
 	startTime, _ := time.Parse(time.RFC3339, start)
 	endTime, _ := time.Parse(time.RFC3339, end)

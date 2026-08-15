@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -37,5 +38,22 @@ func TestMemoryRepositoryReturnsDetachedBookings(t *testing.T) {
 	}
 	if again[0].Tags[0] != "early" || again[0].Attributes["channel"] != "cli" {
 		t.Fatalf("repository state leaked through list: %#v", again[0])
+	}
+}
+
+func TestMemoryRepositoryRejectsCancelledSave(t *testing.T) {
+	repository := store.NewMemoryRepository()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	start := time.Date(2026, 8, 16, 15, 0, 0, 0, time.UTC)
+
+	err := repository.Save(ctx, domain.Booking{
+		ID:         "cancelled",
+		CustomerID: "customer",
+		Start:      start,
+		End:        start.Add(time.Hour),
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected cancellation error, got %v", err)
 	}
 }

@@ -37,10 +37,6 @@ func (r *MemoryRepository) List(ctx context.Context, start, end time.Time) ([]do
 }
 
 func (r *MemoryRepository) Save(ctx context.Context, booking domain.Booking) error {
-	if err := ctx.Err(); err != nil {
-		return err
-	}
-
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
