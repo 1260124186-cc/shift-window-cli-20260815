@@ -39,6 +39,18 @@ func TestSchedulerAddsChannelWithoutMutatingRequest(t *testing.T) {
 	}
 }
 
+func TestSchedulerPreservesDuplicateBookingError(t *testing.T) {
+	scheduler := service.NewScheduler(store.NewMemoryRepository(), time.Now)
+	if _, err := scheduler.Submit(context.Background(), request("same-id", "2026-08-16T13:00:00Z", "2026-08-16T14:00:00Z")); err != nil {
+		t.Fatalf("submit first booking: %v", err)
+	}
+
+	_, err := scheduler.Submit(context.Background(), request("same-id", "2026-08-16T15:00:00Z", "2026-08-16T16:00:00Z"))
+	if !errors.Is(err, domain.ErrSlotTaken) {
+		t.Fatalf("expected duplicate booking to remain classifiable, got %v", err)
+	}
+}
+
 func request(id, start, end string) domain.BookingRequest {
 	startTime, _ := time.Parse(time.RFC3339, start)
 	endTime, _ := time.Parse(time.RFC3339, end)
