@@ -39,3 +39,31 @@ func TestMemoryRepositoryReturnsDetachedBookings(t *testing.T) {
 		t.Fatalf("repository state leaked through list: %#v", again[0])
 	}
 }
+
+func TestMemoryRepositoryReleasesReadLockAfterCancelledList(t *testing.T) {
+	repository := store.NewMemoryRepository()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	start := time.Date(2026, 8, 16, 16, 0, 0, 0, time.UTC)
+
+	if _, err := repository.List(ctx, start, start.Add(time.Hour)); err == nil {
+		t.Fatal("expected cancelled list error")
+	}
+
+	done := make(chan struct{})
+	go func() {
+		_ = repository.Save(context.Background(), domain.Booking{
+			ID:         "after-cancel",
+			CustomerID: "customer",
+			Start:      start,
+			End:        start.Add(time.Hour),
+		})
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(100 * time.Millisecond):
+		t.Fatal("cancelled list left the repository read lock held")
+	}
+}

@@ -30,12 +30,13 @@ func NewScheduler(store BookingStore, now func() time.Time) *Scheduler {
 }
 
 func (s *Scheduler) Submit(ctx context.Context, request domain.BookingRequest) (Confirmation, error) {
+	operationCtx, cancel := context.WithCancel(ctx)
 	request = request.Normalize()
 	if err := request.Validate(); err != nil {
 		return Confirmation{}, err
 	}
 
-	existing, err := s.store.List(ctx, request.Start, request.End)
+	existing, err := s.store.List(operationCtx, request.Start, request.End)
 	if err != nil {
 		return Confirmation{}, fmt.Errorf("list active bookings: %w", err)
 	}
@@ -47,9 +48,10 @@ func (s *Scheduler) Submit(ctx context.Context, request domain.BookingRequest) (
 
 	request.Attributes["channel"] = "cli"
 	booking := domain.NewBooking(request, s.now())
-	if err := s.store.Save(ctx, booking); err != nil {
+	if err := s.store.Save(operationCtx, booking); err != nil {
 		return Confirmation{}, fmt.Errorf("save booking: %w", err)
 	}
+	cancel()
 	return Confirmation{
 		ID:        booking.ID,
 		Start:     booking.Start,

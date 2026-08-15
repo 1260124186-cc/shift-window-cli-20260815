@@ -19,12 +19,10 @@ func NewMemoryRepository() *MemoryRepository {
 }
 
 func (r *MemoryRepository) List(ctx context.Context, start, end time.Time) ([]domain.Booking, error) {
+	r.mu.RLock()
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-
-	r.mu.RLock()
-	defer r.mu.RUnlock()
 
 	bookings := make([]domain.Booking, 0, len(r.bookings))
 	for _, booking := range r.bookings {
@@ -33,6 +31,7 @@ func (r *MemoryRepository) List(ctx context.Context, start, end time.Time) ([]do
 		}
 	}
 	domain.SortBookings(bookings)
+	r.mu.RUnlock()
 	return bookings, nil
 }
 

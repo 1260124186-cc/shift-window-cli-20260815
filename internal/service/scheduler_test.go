@@ -39,6 +39,33 @@ func TestSchedulerAddsChannelWithoutMutatingRequest(t *testing.T) {
 	}
 }
 
+func TestSchedulerReleasesOperationContextAfterListFailure(t *testing.T) {
+	repository := &failingListStore{}
+	scheduler := service.NewScheduler(repository, time.Now)
+
+	if _, err := scheduler.Submit(context.Background(), request("failed-list", "2026-08-16T17:00:00Z", "2026-08-16T18:00:00Z")); err == nil {
+		t.Fatal("expected list failure")
+	}
+	select {
+	case <-repository.operationContext.Done():
+	default:
+		t.Fatal("operation context remained active after list failure")
+	}
+}
+
+type failingListStore struct {
+	operationContext context.Context
+}
+
+func (s *failingListStore) List(ctx context.Context, _, _ time.Time) ([]domain.Booking, error) {
+	s.operationContext = ctx
+	return nil, errors.New("inventory unavailable")
+}
+
+func (s *failingListStore) Save(context.Context, domain.Booking) error {
+	return nil
+}
+
 func request(id, start, end string) domain.BookingRequest {
 	startTime, _ := time.Parse(time.RFC3339, start)
 	endTime, _ := time.Parse(time.RFC3339, end)
