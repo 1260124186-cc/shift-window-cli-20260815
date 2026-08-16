@@ -31,6 +31,7 @@ func NewScheduler(store BookingStore, now func() time.Time) *Scheduler {
 
 func (s *Scheduler) Submit(ctx context.Context, request domain.BookingRequest) (Confirmation, error) {
 	operationCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	request = request.Normalize()
 	if err := request.Validate(); err != nil {
 		return Confirmation{}, err
@@ -51,7 +52,6 @@ func (s *Scheduler) Submit(ctx context.Context, request domain.BookingRequest) (
 	if err := s.store.Save(operationCtx, booking); err != nil {
 		return Confirmation{}, fmt.Errorf("save booking: %w", err)
 	}
-	cancel()
 	return Confirmation{
 		ID:        booking.ID,
 		Start:     booking.Start,
