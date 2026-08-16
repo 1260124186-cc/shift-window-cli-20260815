@@ -45,7 +45,7 @@ func (r *MemoryRepository) Save(ctx context.Context, booking domain.Booking) err
 	defer r.mu.Unlock()
 
 	if _, exists := r.bookings[booking.ID]; exists {
-		return fmt.Errorf("booking ID already exists: %s", booking.ID)
+		return fmt.Errorf("%w: booking ID already exists: %s", domain.ErrSlotTaken, booking.ID)
 	}
 	r.bookings[booking.ID] = booking.Clone()
 	return nil
