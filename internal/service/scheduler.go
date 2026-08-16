@@ -45,7 +45,12 @@ func (s *Scheduler) Submit(ctx context.Context, request domain.BookingRequest) (
 		}
 	}
 
-	request.Attributes["channel"] = "cli"
+	attributes := make(map[string]string, len(request.Attributes)+1)
+	for key, value := range request.Attributes {
+		attributes[key] = value
+	}
+	attributes["channel"] = "cli"
+	request.Attributes = attributes
 	booking := domain.NewBooking(request, s.now())
 	if err := s.store.Save(ctx, booking); err != nil {
 		return Confirmation{}, fmt.Errorf("save booking: %w", err)
