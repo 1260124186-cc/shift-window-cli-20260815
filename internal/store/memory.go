@@ -40,6 +40,9 @@ func (r *MemoryRepository) Save(ctx context.Context, booking domain.Booking) err
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if _, exists := r.bookings[booking.ID]; exists {
 		return fmt.Errorf("%w: %s", domain.ErrSlotTaken, booking.ID)
 	}

@@ -39,6 +39,9 @@ func (s *Scheduler) Submit(ctx context.Context, request domain.BookingRequest) (
 	if err != nil {
 		return Confirmation{}, fmt.Errorf("list active bookings: %w", err)
 	}
+	if err := ctx.Err(); err != nil {
+		return Confirmation{}, err
+	}
 	for _, booking := range existing {
 		if domain.Overlaps(request.Start, request.End, booking) {
 			return Confirmation{}, domain.ErrSlotTaken
