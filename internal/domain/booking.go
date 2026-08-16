@@ -13,13 +13,19 @@ type Booking struct {
 }
 
 func NewBooking(request BookingRequest, now time.Time) Booking {
+	attributes := cloneAttributes(request.Attributes)
+	// 即使请求未提供扩展属性，也要注入渠道标记，这里先初始化再赋值以避免写入 nil map。
+	if attributes == nil {
+		attributes = make(map[string]string)
+	}
+	attributes["channel"] = "cli"
 	return Booking{
 		ID:         request.ID,
 		CustomerID: request.CustomerID,
 		Start:      request.Start,
 		End:        request.End,
 		Tags:       append([]string(nil), request.Tags...),
-		Attributes: request.Attributes,
+		Attributes: attributes,
 		CreatedAt:  now.UTC(),
 	}
 }
