@@ -47,6 +47,6 @@ func (r *MemoryRepository) Save(ctx context.Context, booking domain.Booking) err
 	if _, exists := r.bookings[booking.ID]; exists {
 		return fmt.Errorf("%w: %s", domain.ErrSlotTaken, booking.ID)
 	}
-	r.bookings[booking.ID] = booking
+	r.bookings[booking.ID] = booking.Clone()
 	return nil
 }
